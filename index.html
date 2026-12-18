@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Modelo CDS clase 1</title>
-<meta name="claude:search" content="Calculadora interactiva de Credit Default Swaps en tres pasos encadenados: se fijan nocional, recovery, probabilidad de default y curva de tasas, el modelo calcula el spread endógeno y el DV01, y después se aplica un salto en el spread para ver el mark to market exacto contra la aproximación por DV01 y la convexidad negativa. Tablas por año y un gráfico de líneas. Réplica web de planillas Excel de un curso de derivados de renta fija.">
+<meta name="claude:search" content="Calculadora interactiva de Credit Default Swaps en tres pasos encadenados: se fijan nocional, recovery, probabilidad de default y curva de tasas, el modelo calcula el spread endógeno y el DV01, y después se aplica un salto en el spread para ver el mark to market exacto contra la aproximación por DV01 y la convexidad negativa. Tablas por año. Réplica web de planillas Excel de un curso de derivados de renta fija.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -142,28 +142,17 @@ footer{font-size:14px;color:var(--mute)}
 <section id="mtm" class="band"><div class="wrap grid">
 <div class="sec"><h3>Paso 3 · Salto en spread y mark to market</h3></div>
 <form id="fMtm" autocomplete="off">
-<label for="mSide">Posición</label>
-<select id="mSide"><option value="1">Compro protección (largo CDS)</option><option value="-1">Vendo protección (corto CDS)</option></select>
 <label for="mJump">Salto en el spread (pb)</label><input id="mJump" type="text" inputmode="decimal" value="263.0348">
 <input id="mJumpR" type="range" min="-450" max="1000" step="1" value="263" aria-label="Salto en el spread">
-<p class="note">Precargado: 263,03 pb, el salto de la clase (la PD pasa de 6% a 9% y el spread de 478,72 a 741,76 pb). Cuando cambia el spread cambia la probabilidad: el modelo busca la PD que da el spread nuevo.</p>
 </form>
 <div>
-<h2>El DV01 aproxima el mark to market, y se queda corto por convexidad</h2>
-<p class="note">Aproximación del trader: DV01 × Δspread. El MtM exacto revalúa la diferencia de primas con las probabilidades nuevas, porque si sube el spread también baja la probabilidad de cobrar las primas futuras.</p>
 <div class="figs" id="mtmFigs"></div>
-<div class="legend"><span style="--c:var(--ink)">MtM exacto</span><span style="--c:var(--sup)">Aproximación DV01 × Δspread</span><span style="--c:var(--acc)">Salto elegido</span></div>
-<svg class="chart" id="mtmChart" role="img" aria-label="Mark to market exacto contra aproximación por DV01 según el salto en el spread"></svg>
 <h3>Mark to market año por año</h3>
 <div class="scroll"><table id="mtmTable"></table></div>
-<p class="note">Cada fila valúa la prima original y la nueva con la supervivencia nueva, y descuenta con la tasa del paso 1. La suma de las diferencias es el MtM exacto.</p>
 </div>
 </div></section>
 </main>
 
-<footer class="band"><div class="wrap">
-<p>Modelo didáctico: una aproximación al calculador estándar de CDS de Bloomberg, no el calculador en sí. Primas anuales y probabilidad de default constante.</p>
-</div></footer>
 
 <script>
 {
@@ -226,40 +215,18 @@ function drawDv(b,m){
 
 /* ---------- Paso 3 ---------- */
 function drawMtm(b,m){
-  const side=+$('mSide').value,x=jumpAt(b,m,num('mJump'));
+  const side=1,x=jumpAt(b,m,num('mJump'));
   const r=$('mJumpR');r.min=-Math.floor(m.spread*0.95);r.max=Math.max(1000,Math.ceil(m.spread*2));r.value=num('mJump');
   $('mtmFigs').innerHTML=
     fig('Spread nuevo',f2(x.s1)+' pb',f2(m.spread)+(x.ds<0?' − ':' + ')+f2(Math.abs(x.ds))+' pb')+
     fig('PD implícita nueva',pct(x.p1),'antes '+pct(b.p))+
-    fig('Mark to market exacto',usd(side*x.exact),'Δspread × RPV01 con la PD nueva',true)+
+    fig('Mark to market exacto',usd(side*x.exact),'',true)+
     fig('MtM por DV01',usd(side*x.approx),'DV01 '+usd(m.rpv)+' × '+f2s(x.ds)+' pb')+
-    fig('Convexidad',usd(side*(x.exact-x.approx)),'exacto − aproximado');
+    fig('Convexidad',usd(side*(x.exact-x.approx)),'');
   const rows=x.m1.rows.map(r=>{const a=m.spread*b.N/1e4*r.S*r.DF,n=x.s1*b.N/1e4*r.S*r.DF;return {t:r.t,S:r.S,a,n,d:n-a}});
   $('mtmTable').innerHTML=`<thead><tr><th>Año</th><th>Superv. con PD nueva</th><th>VP prima original</th><th>VP prima nueva</th><th>Dif.</th></tr></thead><tbody>`+
     rows.map(r=>`<tr><td>${r.t}</td><td>${pct(r.S)}</td><td>${f0(r.a)}</td><td>${f0(r.n)}</td><td>${f0(r.d)}</td></tr>`).join('')+
     `</tbody><tfoot><tr><td>MtM</td><td></td><td>${f0(rows.reduce((s,r)=>s+r.a,0))}</td><td>${f0(rows.reduce((s,r)=>s+r.n,0))}</td><td>${f0(x.exact)}</td></tr></tfoot>`;
-  const lo=-m.spread*0.95,hi=Math.max(x.ds*1.3,m.spread*1.2,50),pts=[];
-  for(let i=0;i<=60;i++){const d=lo+(hi-lo)*i/60,y=jumpAt(b,m,d);pts.push([d,side*y.exact,side*y.approx])}
-  line($('mtmChart'),[{c:'l1',pts:pts.map(a=>[a[0],a[1]])},{c:'l3',pts:pts.map(a=>[a[0],a[2]])}],{xf:v=>f0(v)+' pb',yf:sgM,dots:[[x.ds,side*x.exact]],marks:[{x:0,t:'entrada'}],zero:true});
-}
-
-/* ---------- gráfico de líneas ---------- */
-function ticks(a,b,n){const s0=(b-a)/n,m=10**Math.floor(Math.log10(s0)),st=[1,2,2.5,5,10].map(k=>k*m).find(k=>k>=s0);const out=[];for(let v=Math.ceil(a/st)*st;v<=b+st*1e-9;v+=st)out.push(Math.abs(v)<st*1e-9?0:v);return out}
-function line(svg,series,o){
-  const W=svg.clientWidth||600,H=svg.clientHeight||280,L=64,R=16,T=14,B=34;
-  const xs=series.flatMap(s=>s.pts.map(p=>p[0])),ys=series.flatMap(s=>s.pts.map(p=>p[1])).concat((o.dots||[]).map(d=>d[1]));
-  if(o.zero)ys.push(0);
-  let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  if(y1-y0<1e-9){y0-=1;y1+=1}const pad=(y1-y0)*0.08;y0-=pad;y1+=pad;
-  const X=v=>L+(v-x0)/(x1-x0||1)*(W-L-R),Y=v=>T+(y1-v)/(y1-y0)*(H-T-B);
-  let g='';
-  ticks(y0,y1,H<260?3:4).forEach(v=>{g+=`<line class="ax" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${o.yf(v)}</text>`});
-  ticks(x0,x1,W<480?3:5).forEach(v=>{g+=`<text x="${X(v)}" y="${H-10}" text-anchor="${X(v)<L+20?'start':X(v)>W-R-20?'end':'middle'}">${o.xf(v)}</text>`});
-  if(o.zero&&y0<0&&y1>0)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1"/>`;
-  (o.marks||[]).forEach(m=>{g+=`<line class="mk" x1="${X(m.x)}" x2="${X(m.x)}" y1="${T}" y2="${H-B}"/><text class="lab" x="${X(m.x)>W-130?X(m.x)-5:X(m.x)+5}" text-anchor="${X(m.x)>W-130?'end':'start'}" y="${T+12}">${m.t}</text>`});
-  series.forEach(s=>{g+=`<path class="${s.c}" d="${s.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}"/>`});
-  (o.dots||[]).forEach(d=>{g+=`<circle class="dot" cx="${X(d[0])}" cy="${Y(d[1])}" r="5.5"/>`});
-  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
 }
 
 /* ---------- wiring ---------- */
