@@ -69,7 +69,11 @@ tfoot td{font-weight:600;border-top:2px solid var(--ink)}
 .track i{position:absolute;top:0}
 .track::before{content:"";position:absolute;left:var(--z,0);top:-3px;bottom:-3px;border-left:1px solid var(--mute)}
 .pair{display:grid;grid-template-columns:3em minmax(0,1fr);gap:10px;align-items:center;font-size:14px;margin-bottom:8px}
-.pair div i{display:block;height:12px;border-radius:3px;margin:2px 0}
+.pair>div{display:grid;gap:3px}
+.pair .v{display:grid;grid-template-columns:minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.pair .v i{display:block;height:14px;border-radius:3px}
+.pair .v em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+.pair .v em.d{color:var(--mute)}
 .legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;margin-bottom:10px}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
 svg.chart{width:100%;height:280px;display:block;overflow:visible}
@@ -92,14 +96,9 @@ footer{font-size:14px;color:var(--mute)}
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1>Credit Default Swaps: spread endógeno, DV01 y mark to market</h1>
-<p>Réplica web del modelo de la clase 1 de Productos Estructurados y Derivados de Renta Fija (planillas “Valuación de CDS” y “DV01 CDS”). Un solo flujo: fijás las condiciones iniciales, el modelo calcula el spread y el DV01, y después movés el spread para ver el mark to market.</p>
+<h1>CDS: spread, DV01 y MTM</h1>
+<p>Réplica web de los Excels de la clase 1 “Valuación de CDS” y “DV01 CDS”.</p>
 </div></header>
-<nav aria-label="Pasos"><div class="scroll">
-<a href="#inicio">1. Condiciones iniciales</a>
-<a href="#dv01">2. DV01</a>
-<a href="#mtm">3. Salto en spread y MtM</a>
-</div></nav>
 
 <main>
 <!-- ===================== 1. CONDICIONES INICIALES ===================== -->
@@ -112,21 +111,17 @@ footer{font-size:14px;color:var(--mute)}
 <div><label for="vT">Plazo (años)</label><input id="vT" type="number" inputmode="decimal" min="1" max="10" step="1" value="5"></div>
 </div>
 <label for="vP">Probabilidad anual de default (%)</label><input id="vP" type="number" inputmode="decimal" step="0.5" value="6">
-<label for="vRates">Tasa libre de riesgo por año (%, separadas por coma; una sola = curva plana)</label><input id="vRates" type="text" value="5">
-<h3>Chequeo: ¿y si el banco cotiza otro spread?</h3>
-<label for="vSq">Spread cotizado por el banco (pb)</label><input id="vSq" type="number" inputmode="decimal" step="1" value="">
-<div class="btns"><button type="button" class="pri" id="goal">Goal seek: spread que hace NPV = 0</button></div>
-<p class="note">Valores precargados: los de la clase (nocional 10MM, recovery 25%, PD 6%, Libor 5% plana, 5 años).</p>
+<label for="vRates">Risk Free</label><input id="vRates" type="text" value="5, 5, 5, 5, 5">
+<h3>Cotizar con otro Spread</h3>
+<label for="vSq">Spread (pb)</label><input id="vSq" type="number" inputmode="decimal" step="1" value="">
+<div class="btns"><button type="button" class="pri" id="goal">Reset Spread (NPV = 0(</button></div>
 </form>
 <div>
-<h2>El spread surge de igualar dos esperanzas matemáticas</h2>
-<p class="note">En la inception el NPV del swap es cero: el valor presente de lo que paga el banco si hay default (pata contingente) tiene que ser igual al de las primas que paga el comprador mientras no haya default. El contrato se cierra a ese spread endógeno, y con él siguen los pasos 2 y 3.</p>
 <div class="figs" id="valFigs"></div>
 <div class="legend"><span style="--c:var(--sup)">VP del pago esperado del banco (default)</span><span style="--c:var(--acc)">VP de la prima esperada (sin default)</span></div>
 <div id="valBars"></div>
 <h3>Paso a paso por año</h3>
 <div class="scroll"><table id="valTable"></table></div>
-<p class="note">Probabilidad acumulada de no default S(t) = (1 − p)<sup>t</sup>. Probabilidad marginal de default en el año t = S(t−1) − S(t) = p · S(t−1). La prima del año t se paga solo si el soberano sobrevive hasta t; el pago contingente es nocional × (1 − recovery). Ambos se descuentan con (1 + r<sub>t</sub>)<sup>t</sup>.</p>
 </div>
 </div></section>
 
@@ -134,12 +129,9 @@ footer{font-size:14px;color:var(--mute)}
 <section id="dv01" class="band"><div class="wrap grid">
 <div class="sec"><h3>Paso 2 · DV01</h3></div>
 <div class="panel">
-<p class="note">Viene del paso 1, sin inputs nuevos: se le suma 1 pb al spread de entrada dejando las probabilidades constantes, y se revalúa la pata de primas.</p>
 <div id="dvFrom"></div>
 </div>
 <div>
-<h2>El DV01 pasa de puntos básicos a dólares</h2>
-<p class="note">Es la métrica del trader: cuánto cambia el valor del contrato si el spread se mueve 1 pb. Coincide con el RPV01, el valor presente de 1 pb de prima pagado mientras no haya default.</p>
 <div class="figs" id="dvFigs"></div>
 <h3>Revaluación con 1 pb más, año por año</h3>
 <div class="scroll"><table id="dvTable"></table></div>
@@ -212,7 +204,8 @@ function drawVal(b,m){
     fig('NPV para el comprador',usd(npv),Math.abs(npv)<m.rpv*0.01?'contrato justo: NPV ≈ 0':(npv>0?'el CDS cotiza barato':'el CDS cotiza caro'));
   const rows=m.rows.map(r=>{const pr=s*b.N/1e4,ex=pr*r.S;return {...r,pr,ex,pvp:ex*r.DF}});
   const mx=Math.max(...rows.map(r=>Math.max(r.pv,r.pvp)),1);
-  $('valBars').innerHTML=rows.map(r=>`<div class="pair"><span>Año ${r.t}</span><div><i style="width:${r.pv/mx*100}%;background:var(--sup)" title="${f0(r.pv)}"></i><i style="width:${r.pvp/mx*100}%;background:var(--acc)" title="${f0(r.pvp)}"></i></div></div>`).join('');
+  const bar=(v,c)=>`<div class="v"><div><i style="width:${v/mx*100}%;background:${c}"></i></div><em>${f0(v)}</em></div>`;
+  $('valBars').innerHTML=rows.map(r=>{const d=r.pv-r.pvp;return `<div class="pair"><span>Año ${r.t}</span><div>${bar(r.pv,'var(--sup)')}${bar(r.pvp,'var(--acc)')}${Math.abs(d)>=0.5?`<div class="v"><span class="note">NPV del año</span><em class="d">${d<0?'−':'+'}${f0(Math.abs(d))}</em></div>`:''}</div></div>`}).join('');
   $('valTable').innerHTML=`<thead><tr><th>Año</th><th>Prob. acum. no default</th><th>Prob. acum. default</th><th>Prob. marginal default</th><th>Pago esperado del banco</th><th>Tasa</th><th>VP pago banco</th><th>Prima anual</th><th>Prima esperada</th><th>VP prima</th></tr></thead><tbody>`+
     rows.map(r=>`<tr><td>${r.t}</td><td>${pct(r.S)}</td><td>${pct(1-r.S)}</td><td>${pct(r.q)}</td><td>${f0(r.pay)}</td><td>${pct(r.r)}</td><td>${f0(r.pv)}</td><td>${f0(r.pr)}</td><td>${f0(r.ex)}</td><td>−${f0(r.pvp)}</td></tr>`).join('')+
     `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td></td><td>${f0(m.def)}</td><td></td><td></td><td>−${f0(s*m.rpv)}</td></tr></tfoot>`;
@@ -223,9 +216,9 @@ function drawDv(b,m){
   const s=m.spread,rows=m.rows.map(r=>{const a=s*b.N/1e4*r.S*r.DF,n=(s+1)*b.N/1e4*r.S*r.DF;return {t:r.t,S:r.S,DF:r.DF,a,n,d:n-a}});
   $('dvFrom').innerHTML=fig('Spread de entrada',f2(s)+' pb','PD '+pct(b.p))+fig('Nocional',usd(b.N),f0(b.T)+' años · recovery '+pct(b.R));
   $('dvFigs').innerHTML=
-    fig('DV01 de la posición',usd(m.rpv),'valor de 1 pb con las probabilidades de entrada',true)+
-    fig('Spread revaluado',f2(s)+' → '+f2(s+1)+' pb','+1 pb, PD fija en '+pct(b.p))+
-    fig('DV01 rápido, sin probabilidades',usd(m.quick),'1 pb × nocional, solo descontado: cota superior');
+    fig('DV01 de la posición',usd(m.rpv),'valor de cambio en1 pb',true)+
+    fig('Spread revaluado',f2(s+1)+' pb')+
+    fig('DV01 rápido',usd(m.quick),'1 pb × nocional');
   $('dvTable').innerHTML=`<thead><tr><th>Año</th><th>Prob. acum. no default</th><th>Factor de descuento</th><th>VP prima a ${f2(s)} pb</th><th>VP prima a ${f2(s+1)} pb</th><th>Diferencia</th></tr></thead><tbody>`+
     rows.map(r=>`<tr><td>${r.t}</td><td>${pct(r.S)}</td><td>${r.DF.toLocaleString('es-AR',{minimumFractionDigits:4,maximumFractionDigits:4})}</td><td>${f0(r.a)}</td><td>${f0(r.n)}</td><td>${f2(r.d)}</td></tr>`).join('')+
     `</tbody><tfoot><tr><td>DV01</td><td></td><td></td><td>${f0(rows.reduce((x,r)=>x+r.a,0))}</td><td>${f0(rows.reduce((x,r)=>x+r.n,0))}</td><td>${f2(m.rpv)}</td></tr></tfoot>`;
