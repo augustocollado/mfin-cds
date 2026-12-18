@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modelo CDS clase 1</title>
+<meta name="claude:search" content="Calculadora interactiva de Credit Default Swaps en tres pasos encadenados: se fijan nocional, recovery, probabilidad de default y curva de tasas, el modelo calcula el spread endógeno y el DV01, y después se aplica un salto en el spread para ver el mark to market exacto contra la aproximación por DV01 y la convexidad negativa. Tablas por año y un gráfico de líneas. Réplica web de planillas Excel de un curso de derivados de renta fija.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0b3242);--line:light-dark(#b9d9e4,#1d4b5d);--mute:light-dark(#3d5e6b,#9fc3d0);--acc:#ff2e7e;--sup:light-dark(#1b7fa6,#5cc3ea);--good:light-dark(#0b7a55,#4fd6a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.05}
+h1{font-size:clamp(32px,5vw,50px);margin:0 0 10px}
+h2{font-size:clamp(24px,3vw,32px);margin:0 0 6px}
+h3{font-size:19px;margin:22px 0 8px}
+p{max-width:70ch;margin:0 0 12px}
+.band{padding-block:clamp(24px,4vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--ink);color:var(--bg);padding-bottom:0}
+header p{color:inherit;opacity:.85}
+header.band{padding-bottom:clamp(20px,3vw,32px)}
+nav{position:relative;z-index:5;background:var(--ink);padding:8px max(5vw,16px);border-top:1px solid #ffffff22}
+nav .scroll{display:flex;gap:6px;max-width:1240px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:var(--bg);text-decoration:none;padding:10px 14px;min-height:44px;display:flex;align-items:center;border-radius:999px;font-weight:600;font-size:15px}
+nav a:hover{background:#ffffff1f}
+@media(min-width:900px){nav{position:sticky;top:0}}
+main section+section{border-top:1px solid var(--line)}
+main section:nth-child(even){background:light-dark(#d2e9f1,#082a38)}
+.sec{grid-column:1/-1;margin-bottom:4px}
+.sec h3{margin:0;font:600 15px Inter,sans-serif;color:var(--acc)}
+.grid{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+form,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+label:first-child{margin-top:0}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc);min-height:44px}
+input,select{width:100%;font:16px Inter,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 14px;border-radius:9px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin-top:14px}
+.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--acc)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin-bottom:18px}
+.fig{border-top:2px solid var(--ink);padding-top:8px}
+.fig span{display:block;font-size:14px;color:var(--mute)}
+.fig b{font:500 clamp(22px,2.3vw,32px)/1.1 "Space Grotesk",sans-serif;display:block;margin-top:2px;white-space:nowrap}
+.fig.hot b{color:var(--acc)}
+.fig small{font-size:13px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:13px;white-space:normal;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+tfoot td{font-weight:600;border-top:2px solid var(--ink)}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:20px;border-radius:4px;background:var(--sup)}
+.bar i.neg{background:var(--acc)}
+.bar i.tot{background:var(--ink)}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.track{position:relative;height:20px}
+.track i{position:absolute;top:0}
+.track::before{content:"";position:absolute;left:var(--z,0);top:-3px;bottom:-3px;border-left:1px solid var(--mute)}
+.pair{display:grid;grid-template-columns:3em minmax(0,1fr);gap:10px;align-items:center;font-size:14px;margin-bottom:8px}
+.pair div i{display:block;height:12px;border-radius:3px;margin:2px 0}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;margin-bottom:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+svg.chart{width:100%;height:280px;display:block;overflow:visible}
+svg.chart text{font:13px Inter,sans-serif;fill:var(--mute)}
+svg.chart .ax{stroke:var(--line)}
+svg.chart .l1{fill:none;stroke:var(--ink);stroke-width:2.5}
+svg.chart .l2{fill:none;stroke:var(--acc);stroke-width:2.5}
+svg.chart .l3{fill:none;stroke:var(--sup);stroke-width:2.5;stroke-dasharray:6 4}
+svg.chart .dot{fill:var(--acc)}
+svg.chart .dk{fill:var(--ink)}
+svg.chart .mk{stroke:var(--mute);stroke-dasharray:3 3}
+svg.chart text.lab{fill:var(--ink);font-weight:600}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 7px}.bar{grid-template-columns:6.8em minmax(0,1fr) 6.2em;gap:8px;font-size:13px}svg.chart{height:230px}form,.panel{padding:14px}h3{font-size:18px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:right;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;text-align:left;color:var(--mute)}.stack td:first-child{padding-inline-start:0;font-weight:600;text-align:left}.stack td:first-child::before{display:none}.stack td:empty{display:none}.stack tfoot td{border:0}}
+@media(max-width:520px){.figs{grid-template-columns:minmax(0,1fr);gap:0;border-top:2px solid var(--ink)}.fig{border-top:0;border-bottom:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:baseline}.fig b{font-size:22px;grid-column:2;grid-row:1;text-align:right;white-space:nowrap}.fig span{grid-column:1;grid-row:1}.fig small{grid-column:1/-1}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Credit Default Swaps: spread endógeno, DV01 y mark to market</h1>
+<p>Réplica web del modelo de la clase 1 de Productos Estructurados y Derivados de Renta Fija (planillas “Valuación de CDS” y “DV01 CDS”). Un solo flujo: fijás las condiciones iniciales, el modelo calcula el spread y el DV01, y después movés el spread para ver el mark to market.</p>
+</div></header>
+<nav aria-label="Pasos"><div class="scroll">
+<a href="#inicio">1. Condiciones iniciales</a>
+<a href="#dv01">2. DV01</a>
+<a href="#mtm">3. Salto en spread y MtM</a>
+</div></nav>
+
+<main>
+<!-- ===================== 1. CONDICIONES INICIALES ===================== -->
+<section id="inicio" class="band"><div class="wrap grid">
+<div class="sec"><h3>Paso 1 · Condiciones iniciales</h3></div>
+<form id="fVal" autocomplete="off">
+<label for="vN">Nocional (USD)</label><input id="vN" type="number" inputmode="decimal" step="1000000" value="10000000">
+<div class="row2">
+<div><label for="vR">Recovery (%)</label><input id="vR" type="number" inputmode="decimal" step="1" value="25"></div>
+<div><label for="vT">Plazo (años)</label><input id="vT" type="number" inputmode="decimal" min="1" max="10" step="1" value="5"></div>
+</div>
+<label for="vP">Probabilidad anual de default (%)</label><input id="vP" type="number" inputmode="decimal" step="0.5" value="6">
+<label for="vRates">Tasa libre de riesgo por año (%, separadas por coma; una sola = curva plana)</label><input id="vRates" type="text" value="5">
+<h3>Chequeo: ¿y si el banco cotiza otro spread?</h3>
+<label for="vSq">Spread cotizado por el banco (pb)</label><input id="vSq" type="number" inputmode="decimal" step="1" value="">
+<div class="btns"><button type="button" class="pri" id="goal">Goal seek: spread que hace NPV = 0</button></div>
+<p class="note">Valores precargados: los de la clase (nocional 10MM, recovery 25%, PD 6%, Libor 5% plana, 5 años).</p>
+</form>
+<div>
+<h2>El spread surge de igualar dos esperanzas matemáticas</h2>
+<p class="note">En la inception el NPV del swap es cero: el valor presente de lo que paga el banco si hay default (pata contingente) tiene que ser igual al de las primas que paga el comprador mientras no haya default. El contrato se cierra a ese spread endógeno, y con él siguen los pasos 2 y 3.</p>
+<div class="figs" id="valFigs"></div>
+<div class="legend"><span style="--c:var(--sup)">VP del pago esperado del banco (default)</span><span style="--c:var(--acc)">VP de la prima esperada (sin default)</span></div>
+<div id="valBars"></div>
+<h3>Paso a paso por año</h3>
+<div class="scroll"><table id="valTable"></table></div>
+<p class="note">Probabilidad acumulada de no default S(t) = (1 − p)<sup>t</sup>. Probabilidad marginal de default en el año t = S(t−1) − S(t) = p · S(t−1). La prima del año t se paga solo si el soberano sobrevive hasta t; el pago contingente es nocional × (1 − recovery). Ambos se descuentan con (1 + r<sub>t</sub>)<sup>t</sup>.</p>
+</div>
+</div></section>
+
+<!-- ===================== 2. DV01 ===================== -->
+<section id="dv01" class="band"><div class="wrap grid">
+<div class="sec"><h3>Paso 2 · DV01</h3></div>
+<div class="panel">
+<p class="note">Viene del paso 1, sin inputs nuevos: se le suma 1 pb al spread de entrada dejando las probabilidades constantes, y se revalúa la pata de primas.</p>
+<div id="dvFrom"></div>
+</div>
+<div>
+<h2>El DV01 pasa de puntos básicos a dólares</h2>
+<p class="note">Es la métrica del trader: cuánto cambia el valor del contrato si el spread se mueve 1 pb. Coincide con el RPV01, el valor presente de 1 pb de prima pagado mientras no haya default.</p>
+<div class="figs" id="dvFigs"></div>
+<h3>Revaluación con 1 pb más, año por año</h3>
+<div class="scroll"><table id="dvTable"></table></div>
+</div>
+</div></section>
+
+<!-- ===================== 3. SALTO Y MTM ===================== -->
+<section id="mtm" class="band"><div class="wrap grid">
+<div class="sec"><h3>Paso 3 · Salto en spread y mark to market</h3></div>
+<form id="fMtm" autocomplete="off">
+<label for="mSide">Posición</label>
+<select id="mSide"><option value="1">Compro protección (largo CDS)</option><option value="-1">Vendo protección (corto CDS)</option></select>
+<label for="mJump">Salto en el spread (pb)</label><input id="mJump" type="text" inputmode="decimal" value="263.0348">
+<input id="mJumpR" type="range" min="-450" max="1000" step="1" value="263" aria-label="Salto en el spread">
+<p class="note">Precargado: 263,03 pb, el salto de la clase (la PD pasa de 6% a 9% y el spread de 478,72 a 741,76 pb). Cuando cambia el spread cambia la probabilidad: el modelo busca la PD que da el spread nuevo.</p>
+</form>
+<div>
+<h2>El DV01 aproxima el mark to market, y se queda corto por convexidad</h2>
+<p class="note">Aproximación del trader: DV01 × Δspread. El MtM exacto revalúa la diferencia de primas con las probabilidades nuevas, porque si sube el spread también baja la probabilidad de cobrar las primas futuras.</p>
+<div class="figs" id="mtmFigs"></div>
+<div class="legend"><span style="--c:var(--ink)">MtM exacto</span><span style="--c:var(--sup)">Aproximación DV01 × Δspread</span><span style="--c:var(--acc)">Salto elegido</span></div>
+<svg class="chart" id="mtmChart" role="img" aria-label="Mark to market exacto contra aproximación por DV01 según el salto en el spread"></svg>
+<h3>Mark to market año por año</h3>
+<div class="scroll"><table id="mtmTable"></table></div>
+<p class="note">Cada fila valúa la prima original y la nueva con la supervivencia nueva, y descuenta con la tasa del paso 1. La suma de las diferencias es el MtM exacto.</p>
+</div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+<p>Modelo didáctico: una aproximación al calculador estándar de CDS de Bloomberg, no el calculador en sí. Primas anuales y probabilidad de default constante.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const num=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)?v:0};
+const f0=x=>Math.round(x).toLocaleString('es-AR');
+const f2=x=>x.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=x=>(x*100).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+const f2s=x=>(x<0?'−':'')+f2(Math.abs(x));
+const usd=x=>(x<0?'−':'')+'USD '+f0(Math.abs(x));
+const fig=(l,v,s,hot)=>`<div class="fig${hot?' hot':''}"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
+const sgM=v=>Math.abs(v)>=1e6?(v/1e6).toLocaleString('es-AR',{maximumFractionDigits:1})+' M':Math.abs(v)>=1e3?(v/1e3).toLocaleString('es-AR',{maximumFractionDigits:0})+' k':f0(v);
+
+/* ---------- Modelo ---------- */
+function rates(){const a=$('vRates').value.split(/[;,]\s*|\s+/).map(s=>parseFloat(s.replace(',','.'))).filter(isFinite);return a.length?a.map(x=>x/100):[0]}
+function legs(N,R,p,T,rs){
+  let Sp=1,def=0,rpv=0,quick=0;const rows=[];
+  for(let t=1;t<=T;t++){
+    const S=Sp*(1-p),q=Sp-S,r=rs[Math.min(t-1,rs.length-1)],DF=(1+r)**-t,pay=N*(1-R)*q;
+    def+=pay*DF;rpv+=N/1e4*S*DF;quick+=N/1e4*DF;
+    rows.push({t,S,q,r,DF,pay,pv:pay*DF});Sp=S;
+  }
+  return {rows,def,rpv,quick,spread:def/rpv};
+}
+const base=()=>({N:num('vN'),R:Math.min(num('vR'),99.9)/100,T:Math.max(1,Math.min(10,Math.round(num('vT')))),rs:rates(),p:Math.min(Math.max(num('vP'),0.01),99.9)/100});
+// PD que da un spread objetivo (el spread crece con la PD)
+function pdFor(b,s){let lo=0,hi=0.9999;if(s<=0)return 0;if(legs(b.N,b.R,hi,b.T,b.rs).spread<=s)return hi;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(legs(b.N,b.R,m,b.T,b.rs).spread<s)lo=m;else hi=m}return (lo+hi)/2}
+function jumpAt(b,m0,ds){const s1=Math.max(m0.spread+ds,1e-6),p1=pdFor(b,s1),m1=legs(b.N,b.R,p1,b.T,b.rs),d=s1-m0.spread;return {s1,p1,m1,ds:d,exact:d*m1.rpv,approx:d*m0.rpv}}
+
+/* ---------- Paso 1 ---------- */
+function drawVal(b,m){
+  if($('vSq').value==='')$('vSq').value=m.spread.toFixed(4);
+  const s=num('vSq'),npv=m.def-s*m.rpv;
+  $('valFigs').innerHTML=
+    fig('Spread endógeno (NPV = 0)',f2(m.spread)+' pb','riesgo país que cotiza el modelo',true)+
+    fig('VP pata contingente',usd(m.def),'lo que paga el banco si hay default')+
+    fig('VP primas al spread cotizado',usd(s*m.rpv),f2(s)+' pb')+
+    fig('NPV para el comprador',usd(npv),Math.abs(npv)<m.rpv*0.01?'contrato justo: NPV ≈ 0':(npv>0?'el CDS cotiza barato':'el CDS cotiza caro'));
+  const rows=m.rows.map(r=>{const pr=s*b.N/1e4,ex=pr*r.S;return {...r,pr,ex,pvp:ex*r.DF}});
+  const mx=Math.max(...rows.map(r=>Math.max(r.pv,r.pvp)),1);
+  $('valBars').innerHTML=rows.map(r=>`<div class="pair"><span>Año ${r.t}</span><div><i style="width:${r.pv/mx*100}%;background:var(--sup)" title="${f0(r.pv)}"></i><i style="width:${r.pvp/mx*100}%;background:var(--acc)" title="${f0(r.pvp)}"></i></div></div>`).join('');
+  $('valTable').innerHTML=`<thead><tr><th>Año</th><th>Prob. acum. no default</th><th>Prob. acum. default</th><th>Prob. marginal default</th><th>Pago esperado del banco</th><th>Tasa</th><th>VP pago banco</th><th>Prima anual</th><th>Prima esperada</th><th>VP prima</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${r.t}</td><td>${pct(r.S)}</td><td>${pct(1-r.S)}</td><td>${pct(r.q)}</td><td>${f0(r.pay)}</td><td>${pct(r.r)}</td><td>${f0(r.pv)}</td><td>${f0(r.pr)}</td><td>${f0(r.ex)}</td><td>−${f0(r.pvp)}</td></tr>`).join('')+
+    `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td></td><td>${f0(m.def)}</td><td></td><td></td><td>−${f0(s*m.rpv)}</td></tr></tfoot>`;
+}
+
+/* ---------- Paso 2 ---------- */
+function drawDv(b,m){
+  const s=m.spread,rows=m.rows.map(r=>{const a=s*b.N/1e4*r.S*r.DF,n=(s+1)*b.N/1e4*r.S*r.DF;return {t:r.t,S:r.S,DF:r.DF,a,n,d:n-a}});
+  $('dvFrom').innerHTML=fig('Spread de entrada',f2(s)+' pb','PD '+pct(b.p))+fig('Nocional',usd(b.N),f0(b.T)+' años · recovery '+pct(b.R));
+  $('dvFigs').innerHTML=
+    fig('DV01 de la posición',usd(m.rpv),'valor de 1 pb con las probabilidades de entrada',true)+
+    fig('Spread revaluado',f2(s)+' → '+f2(s+1)+' pb','+1 pb, PD fija en '+pct(b.p))+
+    fig('DV01 rápido, sin probabilidades',usd(m.quick),'1 pb × nocional, solo descontado: cota superior');
+  $('dvTable').innerHTML=`<thead><tr><th>Año</th><th>Prob. acum. no default</th><th>Factor de descuento</th><th>VP prima a ${f2(s)} pb</th><th>VP prima a ${f2(s+1)} pb</th><th>Diferencia</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${r.t}</td><td>${pct(r.S)}</td><td>${r.DF.toLocaleString('es-AR',{minimumFractionDigits:4,maximumFractionDigits:4})}</td><td>${f0(r.a)}</td><td>${f0(r.n)}</td><td>${f2(r.d)}</td></tr>`).join('')+
+    `</tbody><tfoot><tr><td>DV01</td><td></td><td></td><td>${f0(rows.reduce((x,r)=>x+r.a,0))}</td><td>${f0(rows.reduce((x,r)=>x+r.n,0))}</td><td>${f2(m.rpv)}</td></tr></tfoot>`;
+}
+
+/* ---------- Paso 3 ---------- */
+function drawMtm(b,m){
+  const side=+$('mSide').value,x=jumpAt(b,m,num('mJump'));
+  const r=$('mJumpR');r.min=-Math.floor(m.spread*0.95);r.max=Math.max(1000,Math.ceil(m.spread*2));r.value=num('mJump');
+  $('mtmFigs').innerHTML=
+    fig('Spread nuevo',f2(x.s1)+' pb',f2(m.spread)+(x.ds<0?' − ':' + ')+f2(Math.abs(x.ds))+' pb')+
+    fig('PD implícita nueva',pct(x.p1),'antes '+pct(b.p))+
+    fig('Mark to market exacto',usd(side*x.exact),'Δspread × RPV01 con la PD nueva',true)+
+    fig('MtM por DV01',usd(side*x.approx),'DV01 '+usd(m.rpv)+' × '+f2s(x.ds)+' pb')+
+    fig('Convexidad',usd(side*(x.exact-x.approx)),'exacto − aproximado');
+  const rows=x.m1.rows.map(r=>{const a=m.spread*b.N/1e4*r.S*r.DF,n=x.s1*b.N/1e4*r.S*r.DF;return {t:r.t,S:r.S,a,n,d:n-a}});
+  $('mtmTable').innerHTML=`<thead><tr><th>Año</th><th>Superv. con PD nueva</th><th>VP prima original</th><th>VP prima nueva</th><th>Dif.</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${r.t}</td><td>${pct(r.S)}</td><td>${f0(r.a)}</td><td>${f0(r.n)}</td><td>${f0(r.d)}</td></tr>`).join('')+
+    `</tbody><tfoot><tr><td>MtM</td><td></td><td>${f0(rows.reduce((s,r)=>s+r.a,0))}</td><td>${f0(rows.reduce((s,r)=>s+r.n,0))}</td><td>${f0(x.exact)}</td></tr></tfoot>`;
+  const lo=-m.spread*0.95,hi=Math.max(x.ds*1.3,m.spread*1.2,50),pts=[];
+  for(let i=0;i<=60;i++){const d=lo+(hi-lo)*i/60,y=jumpAt(b,m,d);pts.push([d,side*y.exact,side*y.approx])}
+  line($('mtmChart'),[{c:'l1',pts:pts.map(a=>[a[0],a[1]])},{c:'l3',pts:pts.map(a=>[a[0],a[2]])}],{xf:v=>f0(v)+' pb',yf:sgM,dots:[[x.ds,side*x.exact]],marks:[{x:0,t:'entrada'}],zero:true});
+}
+
+/* ---------- gráfico de líneas ---------- */
+function ticks(a,b,n){const s0=(b-a)/n,m=10**Math.floor(Math.log10(s0)),st=[1,2,2.5,5,10].map(k=>k*m).find(k=>k>=s0);const out=[];for(let v=Math.ceil(a/st)*st;v<=b+st*1e-9;v+=st)out.push(Math.abs(v)<st*1e-9?0:v);return out}
+function line(svg,series,o){
+  const W=svg.clientWidth||600,H=svg.clientHeight||280,L=64,R=16,T=14,B=34;
+  const xs=series.flatMap(s=>s.pts.map(p=>p[0])),ys=series.flatMap(s=>s.pts.map(p=>p[1])).concat((o.dots||[]).map(d=>d[1]));
+  if(o.zero)ys.push(0);
+  let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  if(y1-y0<1e-9){y0-=1;y1+=1}const pad=(y1-y0)*0.08;y0-=pad;y1+=pad;
+  const X=v=>L+(v-x0)/(x1-x0||1)*(W-L-R),Y=v=>T+(y1-v)/(y1-y0)*(H-T-B);
+  let g='';
+  ticks(y0,y1,H<260?3:4).forEach(v=>{g+=`<line class="ax" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${o.yf(v)}</text>`});
+  ticks(x0,x1,W<480?3:5).forEach(v=>{g+=`<text x="${X(v)}" y="${H-10}" text-anchor="${X(v)<L+20?'start':X(v)>W-R-20?'end':'middle'}">${o.xf(v)}</text>`});
+  if(o.zero&&y0<0&&y1>0)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1"/>`;
+  (o.marks||[]).forEach(m=>{g+=`<line class="mk" x1="${X(m.x)}" x2="${X(m.x)}" y1="${T}" y2="${H-B}"/><text class="lab" x="${X(m.x)>W-130?X(m.x)-5:X(m.x)+5}" text-anchor="${X(m.x)>W-130?'end':'start'}" y="${T+12}">${m.t}</text>`});
+  series.forEach(s=>{g+=`<path class="${s.c}" d="${s.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}"/>`});
+  (o.dots||[]).forEach(d=>{g+=`<circle class="dot" cx="${X(d[0])}" cy="${Y(d[1])}" r="5.5"/>`});
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+
+/* ---------- wiring ---------- */
+const all=()=>{const b=base(),m=legs(b.N,b.R,b.p,b.T,b.rs);drawVal(b,m);drawDv(b,m);drawMtm(b,m)};
+const goal=()=>{const b=base();$('vSq').value=legs(b.N,b.R,b.p,b.T,b.rs).spread.toFixed(4)};
+['vN','vR','vT','vP','vRates'].forEach(id=>$(id).addEventListener('input',goal));
+['fVal','fMtm'].forEach(id=>$(id).addEventListener('input',e=>{if(e.target.id==='mJumpR')$('mJump').value=e.target.value;all()}));
+$('goal').addEventListener('click',()=>{goal();all()});
+let rz,lw=innerWidth;addEventListener('resize',()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rz);rz=setTimeout(all,80)});
+all();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
